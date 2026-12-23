@@ -1,5 +1,5 @@
 (async () => {
-  const H = '5971b97c4b9e', S = 1540483477, used = new Set();
+  const H = 'bce5535bb212', S = 1540483477, used = new Set();
   const dec = b => { const n = b.byteLength, u = new Int32Array(b, 0, n >> 2), t = new Uint8Array(b); let x = S | 0, i = 0; for (; i < u.length; i++) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; u[i] ^= x; } i *= 4; if (i < n) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; for (let j = 0; i < n; i++, j += 8) t[i] ^= (x >>> j) & 255; } return b; };
   const get = async h => { const r = await fetch('d/' + h); if (!r.ok) throw new Error(r.status); used.add(h); return dec(await r.arrayBuffer()); };
   const unz = b => new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip')));
