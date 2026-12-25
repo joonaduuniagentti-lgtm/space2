@@ -3,7 +3,11 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   const q = e.request, u = new URL(q.url); if (q.method !== 'GET' || u.origin !== location.origin || u.search === '?uusi') return;
-  const keep = r => { if (r.ok) { const c = r.clone(); e.waitUntil(caches.open('v1').then(k => k.put(q, c)).catch(() => {})); } return r; };
+  // (what comes is stored once it is all here. It goes through by hand, and not as a clone: when the page lets a file go, because something else is needed first, a clone would go on taking its share of the network)
+  const keep = r => { if (!r.ok || !r.body) return r; const from = r.body.getReader(), got = [], how = { headers: { 'content-type': r.headers.get('content-type') || '' } }; let over; e.waitUntil(new Promise(f => { over = f; }));
+    return new Response(new ReadableStream({
+      pull: c => from.read().then(({ done, value }) => { if (!done) { got.push(value); c.enqueue(value); return; } c.close(); caches.open('v1').then(k => k.put(q, new Response(new Blob(got), how))).catch(() => {}).then(over); }, x => { over(); throw x; }),
+      cancel: x => { over(); return from.cancel(x); } }), how); };
   e.respondWith(u.pathname.includes('/d/') ? caches.match(q).then(r => r || fetch(q).then(keep)) : shell(q));
 });
 async function shell(q) {
