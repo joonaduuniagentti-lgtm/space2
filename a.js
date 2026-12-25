@@ -1,15 +1,20 @@
 (async function boot() {
-  const H = 'd0c01980a99d', S = 1540483477, used = new Set(), sw = isSecureContext && navigator.serviceWorker, box = () => caches.open('v1'), saves = [];
+  const H = '11736a545de1', S = 1540483477, used = new Set(), sw = isSecureContext && navigator.serviceWorker, box = () => caches.open('v1'), saves = [];
   const dec = b => { const n = b.byteLength, u = new Int32Array(b, 0, n >> 2), t = new Uint8Array(b); let x = S | 0, i = 0; for (; i < u.length; i++) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; u[i] ^= x; } i *= 4; if (i < n) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; for (let j = 0; i < n; i++, j += 8) t[i] ^= (x >>> j) & 255; } return b; };
-  const get = async h => { const r = await fetch('d/' + h); if (!r.ok) throw new Error(r.status); used.add(h);
-    if (sw && !sw.controller) { const c = r.clone(); saves.push(box().then(k => k.put('d/' + h, c)).catch(() => {})); }   // (on the first visit the service worker is not there yet to do it)
-    return dec(await r.arrayBuffer()); };
-  const first = async h => { for (let n = 0; ; n++) try { return await get(h); } catch (e) { if (n > 2) throw e; await new Promise(f => setTimeout(f, 1000 * 2 ** n)); } };   // (a connection may drop for a moment)
   const unz = b => new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip')));
+  // (the files are opened in a thread of their own: here it would go a piece at a time between the pictures, and slow them down)
+  const asked = new Map(); let hand, n = 0; const here = async (b, z) => z ? unz(dec(b)).arrayBuffer() : dec(b);
+  const hire = () => { try { const u = URL.createObjectURL(new Blob(['const S=' + S + ',dec=' + dec + ',unz=' + unz + ',here=' + here + ';onmessage=async e=>{const [i,b,z]=e.data;try{const r=await here(b,z);postMessage([i,r],[r])}catch(x){postMessage([i])}}'], { type: 'text/javascript' })), k = new Worker(u);
+    k.onmessage = e => { const [i, r] = e.data, q = asked.get(i); asked.delete(i); if (r) q[0](r); else q[1](new Error('unz')); }; k.onerror = () => { hand = null; for (const q of asked.values()) q[1](new Error('worker')); asked.clear(); }; return k; } catch (e) { return null; } };
+  const open = (b, z) => { if (hand === undefined) hand = hire(); return hand ? new Promise((ok, no) => { asked.set(++n, [ok, no]); hand.postMessage([n, b, z], [b]); }) : here(b, z); };
+  const get = async (h, z, o) => { const r = await fetch('d/' + h, o ? { ...(o.priority && { priority: o.priority }), ...(o.signal && { signal: o.signal }) } : undefined); if (!r.ok) throw new Error(r.status);
+    if (sw && !sw.controller) { const c = r.clone(); saves.push(box().then(k => k.put('d/' + h, c)).catch(() => {})); }   // (on the first visit the service worker is not there yet to do it)
+    const b = await r.arrayBuffer(); used.add(h); return z === undefined ? dec(b) : open(b, z); };
+  const first = async h => { for (let n = 0; ; n++) try { return await get(h); } catch (e) { if (n > 2) throw e; await new Promise(f => setTimeout(f, 1000 * 2 ** n)); } };   // (a connection may drop for a moment)
   try {
     const { css, body, js, map } = await unz(await first(H)).json();
-    const f = async (p, o) => { if (/^https?:/.test(p)) return fetch(p, o); const e = map[p]; if (!e) return new Response(null, { status: 404 }); const b = await get(e[0]); return e[1] ? unz(b) : new Response(b); };
-    const u = async p => { const e = map[p]; if (!e) throw new Error('404'); return URL.createObjectURL(new Blob([await get(e[0])], { type: e[2] })); };
+    const f = async (p, o) => { if (/^https?:/.test(p)) return fetch(p, o); const e = map[p]; if (!e) return new Response(null, { status: 404 }); return new Response(await get(e[0], e[1] ? 1 : 0, o)); };
+    const u = async p => { const e = map[p]; if (!e) throw new Error('404'); return URL.createObjectURL(new Blob([await get(e[0], 0)], { type: e[2] })); };
     class T { constructor(L) { this.L = L; } load(p, ok, pr, no) { const t = new this.L.Texture(); u(p).then(s => { const im = new Image(); im.onload = () => { URL.revokeObjectURL(s); t.image = im; t.needsUpdate = true; if (ok) ok(t); }; im.onerror = e => no && no(e); im.src = s; }, e => no && no(e)); return t; } }
     globalThis.__a = { f, u, T };
     const st = document.createElement('style'); st.textContent = css; document.head.append(st); document.body.removeAttribute('style'); document.body.innerHTML = body;
@@ -21,7 +26,7 @@
     try {
       for (let n = 0; !globalThis.__space; n++) { if (n > 300) throw 0; await wait(300); }
       await Promise.all(saves); const c = await box(); await store(c, files(all), '(' + boot + ')();\n');
-      await wait(8000); await fill(c, files(all));
+      await wait(8000); await Promise.all(saves); await fill(c, files(all));
       for (const q of await c.keys()) { const m = q.url.match(/\/d\/(\w+)$/); if (m ? !all.has(m[1]) : q.url.endsWith('?uusi')) await c.delete(q); }   // (what older versions left)
     } catch (e) { /* no room, or no connection: another time */ }
     newer(map);
