@@ -1,5 +1,5 @@
 (async function boot() {
-  const H = '0088d3743365', S = 1540483477, used = new Set(), sw = isSecureContext && navigator.serviceWorker, box = () => caches.open('v1'), saves = [];
+  const H = '84baba000e70', S = 1540483477, used = new Set(), sw = isSecureContext && navigator.serviceWorker, box = () => caches.open('v1'), saves = [];
   const dec = b => { const n = b.byteLength, u = new Int32Array(b, 0, n >> 2), t = new Uint8Array(b); let x = S | 0, i = 0; for (; i < u.length; i++) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; u[i] ^= x; } i *= 4; if (i < n) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; for (let j = 0; i < n; i++, j += 8) t[i] ^= (x >>> j) & 255; } return b; };
   const get = async h => { const r = await fetch('d/' + h); if (!r.ok) throw new Error(r.status); used.add(h);
     if (sw && !sw.controller) { const c = r.clone(); saves.push(box().then(k => k.put('d/' + h, c)).catch(() => {})); }   // (on the first visit the service worker is not there yet to do it)
