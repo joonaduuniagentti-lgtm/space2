@@ -1,5 +1,5 @@
 (async function boot() {
-  const H = '3098171e0ac5', S = 1540483477, used = new Set(), sw = isSecureContext && navigator.serviceWorker, box = () => caches.open('v1'), saves = [];
+  const H = '46ec79a3b9e3', S = 1540483477, used = new Set(), sw = isSecureContext && navigator.serviceWorker, box = () => caches.open('v1'), saves = [];
   const dec = b => { const n = b.byteLength, u = new Int32Array(b, 0, n >> 2), t = new Uint8Array(b); let x = S | 0, i = 0; for (; i < u.length; i++) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; u[i] ^= x; } i *= 4; if (i < n) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; for (let j = 0; i < n; i++, j += 8) t[i] ^= (x >>> j) & 255; } return b; };
   const unz = b => new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip')));
   // (the files are opened in a thread of their own: here it would go a piece at a time between the pictures, and slow them down)
